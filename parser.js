@@ -46,15 +46,32 @@ export function parseSplash(text) {
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const out = { label: null, lockText: null, games: [], warnings: [] };
 
-  let year = new Date().getFullYear();
+  // Splash day headers have no year ("Tuesday, Dec 29"). Use the lock date as the
+  // anchor and give each day the year that puts it closest to the lock, so a slate
+  // that runs from late December into January gets 2026 and 2027 right.
+  let anchor = new Date();
   for (let i = 0; i < lines.length; i++) {
     if (!out.label && /week\s+\d+/i.test(lines[i]) && lines[i].length < 60) out.label = lines[i];
     if (/^Picks lock:?$/i.test(lines[i]) && lines[i + 1]) {
       out.lockText = lines[i + 1];
-      const y = lines[i + 1].match(/\b(20\d{2})\b/);
-      if (y) year = +y[1];
+      const m = lines[i + 1].match(/([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d{2})/);
+      const mon = m && MONTHS[m[1].slice(0, 3).toLowerCase()];
+      if (mon != null) anchor = new Date(+m[3], mon, +m[2]);
+      else {
+        const y = lines[i + 1].match(/\b(20\d{2})\b/);
+        if (y) anchor = new Date(+y[1], anchor.getMonth(), anchor.getDate());
+      }
     }
   }
+  const yearFor = (month, date) => {
+    const base = anchor.getFullYear();
+    let best = base, bestDiff = Infinity;
+    for (const y of [base - 1, base, base + 1]) {
+      const diff = Math.abs(new Date(y, month, date) - anchor);
+      if (diff < bestDiff) { best = y; bestDiff = diff; }
+    }
+    return best;
+  };
 
   let day = null;
   let i = 0;
@@ -62,13 +79,13 @@ export function parseSplash(text) {
     const dm = lines[i].match(DAY_RE);
     if (dm) {
       const mon = MONTHS[dm[2].slice(0, 3).toLowerCase()];
-      day = { label: lines[i], month: mon, date: +dm[3] };
+      day = { label: lines[i], month: mon, date: +dm[3], year: yearFor(mon, +dm[3]) };
       i++;
       continue;
     }
     if (!day) { i++; continue; }
 
-    const g = tryGame(lines, i, day, year);
+    const g = tryGame(lines, i, day);
     if (g) {
       out.games.push(g.game);
       i = g.next;
@@ -84,7 +101,7 @@ export function parseSplash(text) {
   return out;
 }
 
-function tryGame(L, start, day, year) {
+function tryGame(L, start, day) {
   let i = start;
   const name1 = L[i];
   if (!name1 || SCORE_RE.test(name1) || OVER_RE.test(name1)) return null;
@@ -139,7 +156,7 @@ function tryGame(L, start, day, year) {
     hh = (+tm[2] % 12) + (tm[4].toLowerCase() === 'pm' ? 12 : 0);
     mm = +tm[3];
   }
-  const kickoff = new Date(year, day.month, day.date, hh, mm).toISOString();
+  const kickoff = new Date(day.year, day.month, day.date, hh, mm).toISOString();
 
   const game = {
     league,

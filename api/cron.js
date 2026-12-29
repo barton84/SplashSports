@@ -6,6 +6,7 @@
 import { scoreboard, closingLines } from './lines.js';
 import { redisConfig, loadDay, saveDay, loadWeeks, saveWeek } from './store.js';
 import { syncDay, syncWeek, ymdIn } from '../sync.js';
+import { repairYears } from '../parser.js';
 
 // The local test server swaps in fake ESPN data here; on Vercel this is always the real ESPN.
 const realEspn = { scoreboard, closing: closingLines };
@@ -47,6 +48,7 @@ export default async function handler(req, res) {
       return x.id <= t && t <= dash(end);
     });
     if (w) {
+      repairYears(w);
       const r = await syncWeek(w, espn);
       await saveWeek(w);
       report.football = `${w.id}: ${w.games.length - r.unmatched.length} matched`;

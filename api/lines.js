@@ -75,7 +75,7 @@ export function parseOdds(comp) {
   return { provider: o.provider?.name || 'ESPN', details: d || null, spreadHome, total, openSpreadHome, openTotal };
 }
 
-function compactEvent(ev, confNames) {
+function compactEvent(ev, confNames, league) {
   const comp = ev.competitions?.[0];
   if (!comp) return null;
   const st = comp.status?.type || ev.status?.type || {};
@@ -99,7 +99,8 @@ function compactEvent(ev, confNames) {
         abbr: c.team?.abbreviation,
         rank: rank && rank < 99 ? rank : null,
         record: c.records?.[0]?.summary || null,
-        conf: confId != null ? confNames[confId] || CBB_CONF[confId] || `Conference ${confId}` : null,
+        // Conference names are only used (and only mapped) for basketball.
+        conf: league === 'cbb' && confId != null ? confNames[confId] || CBB_CONF[confId] || `Conference ${confId}` : null,
       };
     }),
     odds: parseOdds(comp),
@@ -129,7 +130,7 @@ export async function scoreboard(league, from, to) {
 
   const byId = new Map();
   for (const p of pages) for (const ev of p.events || []) {
-    const c = compactEvent(ev, league === 'cbb' ? confNames : {});
+    const c = compactEvent(ev, confNames, league);
     if (c) byId.set(c.id, c);
   }
   return [...byId.values()];

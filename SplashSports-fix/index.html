@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Line Tracker</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#000a26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Line Tracker">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261229">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <div class="title-row">
+          <h1>Line Tracker</h1>
+          <div class="seg sport" id="sportSeg">
+            <button data-v="fb" type="button" class="on">Football</button>
+            <button data-v="cbb" type="button">College Basketball</button>
+          </div>
+        </div>
+        <div class="week-row fb-only">
+          <select id="weekSel" aria-label="Week"></select>
+          <p id="weekLabel" class="sub">No lines loaded</p>
+        </div>
+        <div class="week-row cbb-only">
+          <div class="day-nav">
+            <button id="dayPrev" class="btn icon" type="button" aria-label="Previous day">&lsaquo;</button>
+            <input id="dayPick" type="date" aria-label="Date">
+            <button id="dayNext" class="btn icon" type="button" aria-label="Next day">&rsaquo;</button>
+            <button id="dayToday" class="btn small" type="button">Today</button>
+          </div>
+          <p id="dayLabel" class="sub"></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="cloudPill" class="cloud checking" type="button">Connecting...</button>
+        <span id="syncStatus" class="sync-status"></span>
+        <button id="syncBtn" class="btn primary" type="button">Sync ESPN</button>
+        <button id="linesBtn" class="btn fb-only" type="button">Paste lines</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="passPanel" class="panel pass" hidden>
+      <form id="passForm">
+        <div>
+          <h2>Enter your passcode</h2>
+          <p class="hint">This keeps your weeks the same on your phone and computer. You only enter it once per device.</p>
+        </div>
+        <div class="pass-row">
+          <input id="passInput" type="password" inputmode="text" autocomplete="current-password" placeholder="Passcode">
+          <button class="btn primary" type="submit">Unlock</button>
+        </div>
+        <p id="passMsg" class="bad"></p>
+      </form>
+    </section>
+    <section id="pastePanel" class="panel fb-only" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Splash lines</h2>
+          <p class="hint">On Splash, select the whole pick'em page, copy, and paste it here. Each paste is saved to its week (Tuesday through Monday night). Pasting a week you already saved replaces it.</p>
+        </div>
+      </div>
+      <textarea id="pasteBox" spellcheck="false" placeholder="Paste the Splash Sports pick'em page here"></textarea>
+      <div class="panel-foot">
+        <p id="parsePreview" class="preview"></p>
+        <div class="panel-btns">
+          <button id="deleteBtn" class="btn ghost danger" type="button">Delete this week</button>
+          <button id="saveBtn" class="btn primary" type="button" disabled>Save as new week</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="summary" class="summary"></section>
+    <section id="hitsWrap" class="hits">
+      <div class="hits-ctrls">
+        <div class="seg small" id="hitMarket">
+          <button data-v="both" type="button" class="on">Both</button>
+          <button data-v="spreads" type="button">Spreads</button>
+          <button data-v="totals" type="button">Totals</button>
+        </div>
+        <div class="seg small" id="hitScope">
+          <button data-v="week" type="button"><span class="fb-only">This week</span><span class="cbb-only">This day</span></button>
+          <button data-v="all" type="button" class="on"><span class="fb-only">All weeks</span><span class="cbb-only">All days</span></button>
+        </div>
+      </div>
+      <div id="hits"></div>
+    </section>
+
+    <section class="controls" id="controls">
+      <label class="search">
+        <input id="teamSearch" type="search" placeholder="Search team" autocomplete="off" spellcheck="false" aria-label="Search team">
+      </label>
+      <select id="confSel" class="cbb-only" aria-label="Conference"></select>
+      <div class="seg fb-only" id="leagueSeg">
+        <button data-v="all" class="on" type="button">All</button>
+        <button data-v="nfl" type="button">NFL</button>
+        <button data-v="cfb" type="button">College</button>
+      </div>
+      <div class="seg" id="marketSeg">
+        <button data-v="both" class="on" type="button">Both</button>
+        <button data-v="spreads" type="button">Spreads</button>
+        <button data-v="totals" type="button">Totals</button>
+      </div>
+      <div class="chips">
+        <button class="chip" data-filter="flagged" type="button">Flagged only</button>
+        <button class="chip" data-filter="hideFinal" type="button">Hide finals</button>
+      </div>
+      <div class="right-controls">
+        <label class="sort">Flag spread at
+          <select id="thSpread"><option>0.5</option><option>1</option><option>1.5</option><option>2</option><option>3</option></select>
+        </label>
+        <label class="sort">total at
+          <select id="thTotal"><option>0.5</option><option>1</option><option>1.5</option><option>2</option><option>3</option></select>
+        </label>
+        <label class="sort">Sort
+          <select id="sortSel">
+            <option value="time">Kickoff (grouped)</option>
+            <option value="gap">Biggest gap</option>
+            <option value="spreadGap">Biggest spread gap</option>
+            <option value="totalGap">Biggest total gap</option>
+            <option value="flaggedFirst">Flagged first</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="list"></section>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js?v=20261229"></script>
+</body>
+</html>
